@@ -128,6 +128,25 @@ test('a broken song is reported and the next one plays', async () => {
     session.destroy();
 });
 
+test('an age-restricted song is swapped for another upload', async () => {
+    const { session, messages, song } = setup({
+        openSong: async (item) => {
+            if (item.title === 'no other') throw Object.assign(new Error('expected in test'), { code: 'AGE_RESTRICTED' });
+            return {
+                resource: createAudioResource(new Readable({ objectMode: true, read() {} }), { inputType: StreamType.Opus }),
+                replacement: { title: 'other upload', url: 'https://www.youtube.com/watch?v=QegFwKN9EZg' },
+            };
+        },
+    });
+    session.add(song('no other'));
+    session.add(song('restricted'));
+    await sleep(20);
+    assert.match(messages[0], /não consegui tocar.*restrição de idade/);
+    assert.match(messages[1], /"restricted".*vou tocar.*"other upload"/);
+    assert.deepEqual(titles(session), ['other upload']);
+    session.destroy();
+});
+
 test('a stream that dies halfway moves on by one song', async () => {
     const streams = [];
     const { session, messages, song } = setup({
