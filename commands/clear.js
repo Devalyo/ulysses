@@ -1,15 +1,17 @@
-const {SlashCommandBuilder} = require('discord.js');
-const {clear}= require('../utils/player');
+const { InteractionContextType, SlashCommandBuilder } = require('discord.js');
+const { getSession } = require('../utils/player.js');
 
 module.exports = {
-	data: new SlashCommandBuilder()
-	.setName('clear')
-	.setDescription('limpa a fila'),
+    data: new SlashCommandBuilder()
+        .setName('clear')
+        .setDescription('limpa a fila')
+        .setContexts(InteractionContextType.Guild),
 
+    async execute(interaction) {
+        const session = getSession(interaction.guildId);
+        if (!session) return interaction.reply('fila?????/');
 
-async execute(interaction)
-{
-		const guildId = interaction.guild.id
-        clear(interaction, guildId);
-}
-}
+        session.clear();
+        await interaction.reply('👍');
+    },
+};

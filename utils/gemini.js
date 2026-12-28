@@ -1,17 +1,17 @@
-const { GoogleGenerativeAI } = require('@google/generative-ai')
+const { gemini } = require('../config.js');
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+let ai;
 
-module.exports.getAIresponse =  async (prompt) => {
+module.exports.isEnabled = () => Boolean(gemini.apiKey);
 
-  prompt = process.env.JAILBREAK + process.env.EMIRIPROMPT + prompt
-  try {
-    const res = await model.generateContent([prompt]);
-    return (res.response.text() || "no more A.I.....");
-  } catch (e) {
-    console.error("nooo", e.message, e);
-    throw new Error("AI PEIDOU");
-  }
-}
-
+module.exports.getAIresponse = async (prompt) => {
+    if (!ai) {
+        const { GoogleGenAI } = require('@google/genai');
+        ai = new GoogleGenAI({ apiKey: gemini.apiKey });
+    }
+    const response = await ai.models.generateContent({
+        model: gemini.model,
+        contents: gemini.prompt + prompt,
+    });
+    return response.text || 'no more A.I.....';
+};
