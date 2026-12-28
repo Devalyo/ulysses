@@ -1,5 +1,7 @@
 const { gemini } = require('../config.js');
 
+const TIMEOUT = 20_000; // an overloaded model can otherwise hang for minutes
+
 let ai;
 
 module.exports.isEnabled = () => Boolean(gemini.apiKey);
@@ -12,6 +14,7 @@ module.exports.getAIresponse = async (prompt) => {
     const response = await ai.models.generateContent({
         model: gemini.model,
         contents: gemini.prompt + prompt,
+        config: { abortSignal: AbortSignal.timeout(TIMEOUT) },
     });
     return response.text || 'no more A.I.....';
 };

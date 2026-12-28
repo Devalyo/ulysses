@@ -23,7 +23,7 @@ module.exports = {
     youtubeCookie: process.env.YOUTUBE_COOKIE || undefined,
     gemini: {
         apiKey: process.env.GEMINI,
-        model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+        model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
         prompt: (process.env.JAILBREAK ?? '') + (process.env.EMIRIPROMPT ?? ''),
     },
 };
