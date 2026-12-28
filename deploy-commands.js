@@ -1,52 +1,27 @@
 const { REST, Routes } = require('discord.js');
-const {clientId, guildId, token} = require('./config.json');
-const fs = require('node:fs');
-const path = require('node:path');
+const { clientId, guildIds, token } = require('./config.js');
+const { loadCommands } = require('./utils/load-commands.js');
 
-const commands = [];
-const foldersPath = path.join(__dirname, 'commands');
-const commandFiles = fs.readdirSync(foldersPath).filter(file => file.endsWith('.js'));
+// node deploy-commands.js            registers the commands
+// node deploy-commands.js --clear    removes them
+// Add --global to use every server, even when guildId is set.
+const clear = process.argv.includes('--clear');
+const global = process.argv.includes('--global') || guildIds.length === 0;
 
-for (const file of commandFiles) {
-		const filePath = path.join(foldersPath, file);
-		const command = require(filePath);
-		if ('data' in command && 'execute' in command) {
-			commands.push(command.data.toJSON());
-		} else {
-			console.log(`[WARNING] The command at ${filePath} is missing a required "data" or "execute" property.`);
-		}
-	}
+const body = clear ? [] : loadCommands().map((command) => command.data.toJSON());
+const routes = global
+    ? [Routes.applicationCommands(clientId)]
+    : guildIds.map((guildId) => Routes.applicationGuildCommands(clientId, guildId));
 
-	const rest = new REST().setToken(token);
-	
-	(async () => {
-		try {
-		console.log(`Started refreshing ${commands.length} application (/) commands.`);
-
-		// The put method is used to fully refresh all commands in the guild with the current set
-		const data = await rest.put(
-			Routes.applicationGuildCommands(clientId, guildId),
-			{ body: commands },
-		);
-
-		console.log(`Successfully reloaded ${data.length} application (/) commands.`);
-	} catch (error) {
-		// And of course, make sure you catch and log any errors!
-		console.error(error);
-	}
+(async () => {
+    const rest = new REST().setToken(token);
+    for (const route of routes) {
+        try {
+            const data = await rest.put(route, { body });
+            console.log(`${route}: ${clear ? 'commands removed' : `${data.length} commands registered`}`);
+        } catch (error) {
+            console.error(`${route} failed:`, error);
+            process.exitCode = 1;
+        }
+    }
 })();
-
-
-
-
-        /// you need to send send an empty body of commands in order to delete them...yeah
-		
-		// rest.put(Routes.applicationGuildCommands(clientId, guildId), { body: [] })
-		// 	.then(() => console.log('Successfully deleted all guild commands.'))
-		// 	.catch(console.error);
-		
-		// // for global commands
-		// rest.put(Routes.applicationCommands(clientId), { body: [] })
-		// 	.then(() => console.log('Successfully deleted all application commands.'))
-		// 	.catch(console.error);
-		// and deploy your commands!

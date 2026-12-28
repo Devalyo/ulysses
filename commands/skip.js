@@ -1,19 +1,14 @@
-const {SlashCommandBuilder } = require('discord.js');
-const {skipSong}= require('../utils/player');
+const { InteractionContextType, SlashCommandBuilder } = require('discord.js');
+const { getSession } = require('../utils/player.js');
 
-module.exports = 
-{
+module.exports = {
     data: new SlashCommandBuilder()
-    .setName('skip')
-    .setDescription('skipiddi toilet'),
+        .setName('skip')
+        .setDescription('skipiddi toilet')
+        .setContexts(InteractionContextType.Guild),
 
-    async execute(interaction)
-    {
-
-        const channel = interaction.member.voice.channel;
-        const guildId = interaction.guild.id
-        skipSong(interaction, guildId, channel) 
-
-    }
-}
-
+    async execute(interaction) {
+        const skipped = getSession(interaction.guildId)?.skip();
+        await interaction.reply(skipped ? `pulando **"${skipped.title}"**` : 'fila?????');
+    },
+};
